@@ -112,13 +112,13 @@ class FloatingService : Service() {
             typeface = Typeface.DEFAULT_BOLD
         }
         val meta = TextView(this).apply {
-            text = "OTC + REAL  |  STRICT\nTimeframes: ALL"
+            text = "REAL FOREX  |  STRICT\nOTC: DATA NOT AVAILABLE"
             textSize = 12f
             setTextColor(Color.LTGRAY)
             setPadding(0, dp(8), 0, dp(10))
         }
         val output = TextView(this).apply {
-            text = "Waiting for verified market data"
+            text = "Ready. Save your Twelve Data API key and pair in the main app."
             textSize = 13f
             setTextColor(Color.WHITE)
             setPadding(0, dp(8), 0, dp(8))
@@ -126,7 +126,18 @@ class FloatingService : Service() {
         val get = Button(this).apply {
             text = "GET SIGNAL"
             setOnClickListener {
-                output.text = "NO TRADE\nPhase 1: live data feed is not connected. No signal has been generated."
+                isEnabled = false
+                text = "ANALYZING..."
+                output.text = "Fetching latest candles and checking EMA, RSI and MACD..."
+                Thread {
+                    val result = try { com.ynx.tradingsignal.SignalEngine.analyze(this@FloatingService) }
+                    catch (e: Exception) { com.ynx.tradingsignal.SignalResult("DATA ERROR", e.message ?: "Could not fetch market data.") }
+                    android.os.Handler(mainLooper).post {
+                        output.text = result.text + "\n" + result.detail
+                        text = "GET SIGNAL"
+                        isEnabled = true
+                    }
+                }.start()
             }
         }
         val close = Button(this).apply {
